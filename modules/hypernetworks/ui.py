@@ -2,7 +2,7 @@ import html
 
 import gradio as gr
 import modules.hypernetworks.hypernetwork
-from modules import devices, sd_hijack, shared
+from modules import devices, sd_hijack, sd_models, shared
 
 not_available = ["hardswish", "multiheadattention"]
 keys = [x for x in modules.hypernetworks.hypernetwork.HypernetworkModule.activation_dict if x not in not_available]
@@ -18,6 +18,8 @@ def train_hypernetwork(*args):
     shared.loaded_hypernetworks = []
 
     assert not shared.cmd_opts.lowvram, 'Training models with lowvram is not possible'
+
+    sd_models.restore_model_to_device(shared.sd_model)
 
     try:
         sd_hijack.undo_optimizations()

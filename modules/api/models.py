@@ -327,3 +327,8 @@ class ExtensionItem(BaseModel):
     version: str = Field(title="Version", description="Extension Version")
     commit_date: str = Field(title="Commit Date", description="Extension Repository Commit Date")
     enabled: bool = Field(title="Enabled", description="Flag specifying whether this extension is enabled")
+
+
+class UnloadModelsResponse(BaseModel):
+    unloaded: list[str] = Field(title="Unloaded", description="The models that were in VRAM")
+    vram: Optional[dict] = Field(default=None, title="VRAM", description="free_gb and total_gb of the GPU, all apps included")

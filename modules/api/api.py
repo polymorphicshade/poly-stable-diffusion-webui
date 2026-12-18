@@ -17,7 +17,7 @@ from fastapi.encoders import jsonable_encoder
 from secrets import compare_digest
 
 import modules.shared as shared
-from modules import sd_samplers, deepbooru, sd_hijack, images, scripts, ui, postprocessing, errors, restart, shared_items, script_callbacks, infotext_utils, sd_models, sd_schedulers
+from modules import model_unload, sd_samplers, deepbooru, sd_hijack, images, scripts, ui, postprocessing, errors, restart, shared_items, script_callbacks, infotext_utils, sd_models, sd_schedulers
 from modules.api import models
 from modules.shared import opts
 from modules.processing import StableDiffusionProcessingTxt2Img, StableDiffusionProcessingImg2Img, process_images
@@ -241,6 +241,9 @@ class Api:
         self.add_api_route("/sdapi/v1/memory", self.get_memory, methods=["GET"], response_model=models.MemoryResponse)
         self.add_api_route("/sdapi/v1/unload-checkpoint", self.unloadapi, methods=["POST"])
         self.add_api_route("/sdapi/v1/reload-checkpoint", self.reloadapi, methods=["POST"])
+        self.add_api_route("/sdapi/v1/unload-models", self.unloadmodelsapi, methods=["POST"], response_model=models.UnloadModelsResponse)
+        self.add_api_route("/api/unload", self.unloadmodelsapi, methods=["POST"], response_model=models.UnloadModelsResponse)
+        self.app.router.routes.insert(0, self.app.router.routes.pop())  # ahead of gradio's own POST /api/{api_name}
         self.add_api_route("/sdapi/v1/scripts", self.get_scripts_list, methods=["GET"], response_model=models.ScriptsList)
         self.add_api_route("/sdapi/v1/script-info", self.get_script_info, methods=["GET"], response_model=list[models.ScriptInfo])
         self.add_api_route("/sdapi/v1/extensions", self.get_extensions_list, methods=["GET"], response_model=list[models.ExtensionItem])
@@ -655,6 +658,13 @@ class Api:
         sd_models.unload_model_weights()
 
         return {}
+
+    def unloadmodelsapi(self, wait: bool = False):
+        """Takes every model out of VRAM, so another app can use the GPU. While a job is running: waits for it, or answers 409."""
+        try:
+            return model_unload.unload_models(wait)
+        except model_unload.ModelsInUse as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
 
     def reloadapi(self):
         sd_models.send_model_to_device(shared.sd_model)

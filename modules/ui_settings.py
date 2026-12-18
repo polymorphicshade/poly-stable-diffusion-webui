@@ -1,6 +1,6 @@
 import gradio as gr
 
-from modules import ui_common, shared, script_callbacks, scripts, sd_models, sysinfo, timer, shared_items
+from modules import model_unload, ui_common, shared, script_callbacks, scripts, sd_models, sysinfo, timer, shared_items
 from modules.call_queue import wrap_gradio_call_no_job
 from modules.options import options_section
 from modules.shared import opts
@@ -55,6 +55,13 @@ def create_setting_component(key, is_quicksettings=False):
         res = comp(label=info.label, value=fun(), elem_id=elem_id, **(args or {}))
 
     return res
+
+
+def unload_models_clicked():
+    try:
+        gr.Info(model_unload.describe(model_unload.unload_models()))
+    except model_unload.ModelsInUse:
+        gr.Warning("The models are in use. Try again when the current job is done.")
 
 
 class UiSettings:
@@ -294,6 +301,9 @@ class UiSettings:
             for _i, k, _item in sorted(self.quicksettings_list, key=lambda x: self.quicksettings_names.get(x[1], x[0])):
                 component = create_setting_component(k, is_quicksettings=True)
                 self.component_dict[k] = component
+
+            unload_models = gr.Button("Unload models", elem_id="unload_models", size="sm", scale=0, tooltip="Free the VRAM for other apps. Models load again when next used.")
+            unload_models.click(fn=unload_models_clicked, inputs=[], outputs=[])
 
     def add_functionality(self, demo):
         self.submit.click(

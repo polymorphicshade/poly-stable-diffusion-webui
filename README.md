@@ -191,6 +191,20 @@ These extensions are installed automatically on every launch, by `webui.bat`/`we
 - **openOutpaint** needs the `--api` flag. The Docker image always runs with it.
 - **Package safety:** while extensions install packages, pip is held to the installed torch, torchvision and numpy (plus [bundled-extensions-constraints.txt](bundled-extensions-constraints.txt)), so an extension can't replace the CUDA build of torch or pull in numpy 2.
 
+### Sharing the GPU with other apps
+
+The checkpoint stays in VRAM after a job so that the next one is fast. To hand the GPU to another app, use **Unload models** at the top of the page, or the API (with the `--api` flag, which the Docker image always has):
+
+```bash
+curl -X POST http://localhost:7860/api/unload               # 409 if a job is running
+curl -X POST "http://localhost:7860/api/unload?wait=true"   # waits for it first
+```
+
+- **What it frees:** the checkpoints and the interrogation, face restoration and cached upscaling models move to RAM, and come back the next time they are used. The models that ControlNet, Segment Anything and ReActor keep loaded are dropped. The process itself keeps a few hundred MB of VRAM for its CUDA context until it exits.
+- **Response:** `{"unloaded": [names], "vram": {"free_gb", "total_gb"}}`. `/sdapi/v1/unload-models` is the same endpoint. With `--api-auth`, both need the login.
+- **At startup** the webui loads its checkpoint right away. Add `--skip-load-model-at-start` to `COMMANDLINE_ARGS` to leave the GPU free until the first picture.
+- **Several apps on one machine:** the FramePack Studio, Qwen Image, Stable Diffusion, Chatterbox and Qwen3-TTS servers all answer the same `POST /api/unload`. Give each its own `PORT` (and `HTTPS_PORT`) in `.env`, and before sending one of them work, unload the others.
+
 ### Docker (Linux server)
 
 There are two compose files. Both run the web UI and its API on an NVIDIA GPU. The host needs Docker, the NVIDIA driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). On Ubuntu or Debian, `sudo ./NVIDIA.sh` installs all three and checks that a container can see the GPU.

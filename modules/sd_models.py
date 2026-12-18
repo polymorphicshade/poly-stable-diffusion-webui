@@ -741,6 +741,7 @@ def send_model_to_cpu(m):
             lowvram.send_everything_to_cpu()
         else:
             m.to(devices.cpu)
+            m.sent_to_cpu = True
 
     devices.torch_gc()
 
@@ -757,6 +758,14 @@ def send_model_to_device(m):
 
     if not m.lowvram:
         m.to(shared.device)
+
+    m.sent_to_cpu = False
+
+
+def restore_model_to_device(m):
+    """Undo send_model_to_cpu() for a model about to be used (e.g. after /sdapi/v1/unload-models)."""
+    if getattr(m, "sent_to_cpu", False):
+        send_model_to_device(m)
 
 
 def send_model_to_trash(m):
@@ -953,6 +962,7 @@ def reload_model_weights(sd_model=None, info=None, forced_reload=False):
             # load from state dict again to prevent extra numerical errors
             forced_reload = True
         elif sd_model.sd_model_checkpoint == checkpoint_info.filename and not forced_reload:
+            restore_model_to_device(sd_model)
             return sd_model
 
     sd_model = reuse_model_from_already_loaded(sd_model, checkpoint_info, timer)
@@ -989,6 +999,7 @@ def reload_model_weights(sd_model=None, info=None, forced_reload=False):
 
         if not sd_model.lowvram:
             sd_model.to(devices.device)
+            sd_model.sent_to_cpu = False
             timer.record("move model to device")
 
         script_callbacks.model_loaded_callback(sd_model)

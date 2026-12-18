@@ -444,6 +444,10 @@ div.toprow-compact-tools{
 #quicksettings > div.gradio-dropdown{
     min-width: 24em !important;
 }
+#quicksettings > #unload_models{
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
 
 #settings{
     display: block;
