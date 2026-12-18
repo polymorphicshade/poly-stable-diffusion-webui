@@ -257,6 +257,7 @@ class EmbeddingDatabase:
 
 
 def create_embedding(name, num_vectors_per_token, overwrite_old, init_text='*'):
+    sd_models.restore_model_to_device(shared.sd_model)
     cond_model = shared.sd_model.cond_stage_model
 
     with devices.autocast():
@@ -462,6 +463,7 @@ def train_embedding(id_task, embedding_name, learn_rate, batch_size, gradient_st
 
     pin_memory = shared.opts.pin_memory
 
+    sd_models.restore_model_to_device(shared.sd_model)
     ds = modules.textual_inversion.dataset.PersonalizedBase(data_root=data_root, width=training_width, height=training_height, repeats=shared.opts.training_image_repeats_per_epoch, placeholder_token=embedding_name, model=shared.sd_model, cond_model=shared.sd_model.cond_stage_model, device=devices.device, template_file=template_file, batch_size=batch_size, gradient_step=gradient_step, shuffle_tags=shuffle_tags, tag_drop_out=tag_drop_out, latent_sampling_method=latent_sampling_method, varsize=varsize, use_weight=use_weight)
 
     if shared.opts.save_training_settings_to_txt:

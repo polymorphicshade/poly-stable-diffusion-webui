@@ -142,6 +142,10 @@ def unload_controlnet():
             except Exception:
                 errors.report(f"Error unloading the preprocessor {preprocessor.name}", exc_info=True)
 
+    # ControlNet moves this one to RAM but never back, so it would fail when next used. Dropped, it loads again.
+    for module in extension_modules("torchscript_model", "/annotator/densepose/__init__.py"):
+        module.torchscript_model = None
+
     return list(dict.fromkeys(names))
 
 
